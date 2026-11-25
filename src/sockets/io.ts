@@ -49,6 +49,11 @@ export function initSocket(httpServer: HttpServer): Server {
       next(new Error(result.reason));
       return;
     }
+    // Admin tokens are only for admin routes (see authenticateAdmin).
+    if (result.payload.type === 'admin') {
+      next(new Error('User access token required'));
+      return;
+    }
 
     socket.data.userId = result.payload.userId;
     next();

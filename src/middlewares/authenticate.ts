@@ -17,6 +17,11 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
     res.status(httpStatus.unauthorized).json(createErrorResponse(result.reason));
     return;
   }
+  // Admin tokens are only for admin routes (see authenticateAdmin).
+  if (result.payload.type === 'admin') {
+    res.status(httpStatus.unauthorized).json(createErrorResponse('User access token required'));
+    return;
+  }
 
   req.auth = result.payload;
   next();
