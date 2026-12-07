@@ -13,21 +13,23 @@ import { IRole } from '../models/role.model';
 import { LoginBody } from '../dtos/auth.dto';
 import { ChangePasswordBody } from '../dtos/admin.dto';
 
-// The `{ user, permissions }` shape the admin portal expects from login and /me.
+// One admin as the portal shows it (login, /me and the team list).
 // The password hash is never included.
-function toAdminResponse(account: IAdmin, role: IRole) {
+export function toAdminUser(account: IAdmin, roleName: string) {
   return {
-    user: {
-      _id: account._id,
-      name: account.name,
-      email: account.email,
-      roleId: account.roleId,
-      roleName: role.name,
-      status: account.status,
-      lastLoginAt: account.lastLoginAt ?? null
-    },
-    permissions: role.permissions
+    _id: account._id,
+    name: account.name,
+    email: account.email,
+    roleId: account.roleId,
+    roleName,
+    status: account.status,
+    lastLoginAt: account.lastLoginAt ?? null
   };
+}
+
+// The `{ user, permissions }` shape the admin portal expects from login and /me.
+function toAdminResponse(account: IAdmin, role: IRole) {
+  return { user: toAdminUser(account, role.name), permissions: role.permissions };
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +61,7 @@ export const loginAdmin = async (req: Request, res: Response) => {
   // emails belong to admins.
   const account = adminResult.value;
   const passwordMatch = account?.password ? await bcrypt.compare(password, account.password) : false;
-  if (!account || account.status !== 'active' || !passwordMatch) {
+  if (!account || !passwordMatch) {
     res.status(httpStatus.unauthorized).json(createErrorResponse('Invalid email or password.'));
     return;
   }
@@ -85,10 +87,16 @@ export const loginAdmin = async (req: Request, res: Response) => {
     await tokenRepository.createToken({ userId: adminId as any, token: tokenResult.token, expiresAt: tokenResult.expiresAt });
   }
 
-  const updated = await adminRepository.updateById(adminId, { lastLoginAt: new Date() });
+  // An invited admin becomes active the first time they log in with the
+  // temporary password from their invite email.
+  const updated = await adminRepository.updateById(adminId, { lastLoginAt: new Date(), status: 'active' });
+  if (updated.err || !updated.value) {
+    res.status(httpStatus.serverError).json(createErrorResponse('Failed to complete login.'));
+    return;
+  }
 
   res.status(httpStatus.ok).json(createSuccessResponse(
-    { token: tokenResult.token, ...toAdminResponse(updated.value ?? account, roleResult.value) },
+    { token: tokenResult.token, ...toAdminResponse(updated.value, roleResult.value) },
     'Login successful.'
   ));
 };
@@ -98,7 +106,7 @@ export const loginAdmin = async (req: Request, res: Response) => {
 // The portal calls this on load to refresh the signed-in admin and their
 // permissions. `authenticateAdmin` has already loaded both.
 // ---------------------------------------------------------------------------
-export const getAdminMe = async (req: Request, res: Response) => {
+export const getCurrentAdmin = async (req: Request, res: Response) => {
   const { account, role } = req.admin!;
   res.status(httpStatus.ok).json(createSuccessResponse(toAdminResponse(account, role), 'Admin retrieved successfully.'));
 };

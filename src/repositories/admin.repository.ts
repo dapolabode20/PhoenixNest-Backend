@@ -8,6 +8,9 @@ interface IAdminRepository {
   findByEmail(email: string): Promise<Result<IAdmin | null>>;
   updateById(id: string, data: Partial<IAdmin>): Promise<Result<IAdmin | null>>;
   count(): Promise<Result<number>>;
+  countByRole(roleId: string): Promise<Result<number>>;
+  findAll(): Promise<Result<IAdmin[]>>;
+  deleteById(id: string): Promise<Result<boolean>>;
 }
 
 export class AdminRepository implements IAdminRepository {
@@ -58,6 +61,33 @@ export class AdminRepository implements IAdminRepository {
       return Result.value(total);
     } catch (error) {
       return Result.error(new Error('Failed to count admins'));
+    }
+  }
+
+  async countByRole(roleId: string): Promise<Result<number>> {
+    try {
+      const total = await this.model.countDocuments({ roleId }).exec();
+      return Result.value(total);
+    } catch (error) {
+      return Result.error(new Error('Failed to count admins by role'));
+    }
+  }
+
+  async findAll(): Promise<Result<IAdmin[]>> {
+    try {
+      const admins = await this.model.find().sort({ createdAt: 1 }).exec();
+      return Result.value(admins);
+    } catch (error) {
+      return Result.error(new Error('Failed to list admins'));
+    }
+  }
+
+  async deleteById(id: string): Promise<Result<boolean>> {
+    try {
+      const result = await this.model.deleteOne({ _id: id }).exec();
+      return Result.value(result.deletedCount === 1);
+    } catch (error) {
+      return Result.error(new Error('Failed to delete admin'));
     }
   }
 }

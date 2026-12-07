@@ -7,6 +7,8 @@ interface IRoleRepository {
   findById(id: string): Promise<Result<IRole | null>>;
   findByName(name: string): Promise<Result<IRole | null>>;
   updateById(id: string, data: Partial<IRole>): Promise<Result<IRole | null>>;
+  findAll(): Promise<Result<IRole[]>>;
+  deleteById(id: string): Promise<Result<boolean>>;
 }
 
 export class RoleRepository implements IRoleRepository {
@@ -48,6 +50,24 @@ export class RoleRepository implements IRoleRepository {
       return Result.value(role);
     } catch (error) {
       return Result.error(new Error('Failed to update role'));
+    }
+  }
+
+  async findAll(): Promise<Result<IRole[]>> {
+    try {
+      const roles = await this.model.find().sort({ createdAt: 1 }).exec();
+      return Result.value(roles);
+    } catch (error) {
+      return Result.error(new Error('Failed to list roles'));
+    }
+  }
+
+  async deleteById(id: string): Promise<Result<boolean>> {
+    try {
+      const result = await this.model.deleteOne({ _id: id }).exec();
+      return Result.value(result.deletedCount === 1);
+    } catch (error) {
+      return Result.error(new Error('Failed to delete role'));
     }
   }
 }

@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Added admin login, profile and change password under `/api/admin/auth`.
 - Added admin roles and permissions, with a Super Admin created on first start from `ADMIN_SEED_*` in `.env`.
+- Added admin team and roles management under `/api/admin/team` and `/api/admin/roles`, with invites sent by email.
 
 ### Changed
 - Changed user routes and Socket.io to reject admin tokens.
