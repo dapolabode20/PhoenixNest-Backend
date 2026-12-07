@@ -3,6 +3,7 @@ import config from '../config/config';
 export interface IEmailService {
   sendOtpEmail(to: string, otp: string, expiresAt: Date): Promise<{ err?: Error }>;
   sendPasswordResetEmail(to: string, otp: string, expiresAt: Date): Promise<{ err?: Error }>;
+  sendAdminInviteEmail(to: string, roleName: string, temporaryPassword: string): Promise<{ err?: Error }>;
 }
 
 // Minutes remaining until expiry, rounded up so "expires in 0 minutes"
@@ -69,6 +70,17 @@ class EmailService implements IEmailService {
       'Reset your Phoenix Nest password',
       `Your password reset code is ${otp}. It expires in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
       `<p>Your password reset code is <strong>${otp}</strong>.</p><p>It expires in ${minutes} minute${minutes === 1 ? '' : 's'}.</p>`
+    );
+  }
+
+  // `roleName` comes from admin input, so it's escaped before going into HTML.
+  async sendAdminInviteEmail(to: string, roleName: string, temporaryPassword: string): Promise<{ err?: Error }> {
+    const safeRole = roleName.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    return this.send(
+      to,
+      "You've been invited to the Phoenix Nest admin portal",
+      `You've been added to the Phoenix Nest admin portal as ${roleName}.\nEmail: ${to}\nTemporary password: ${temporaryPassword}\nLog in and change your password from your account settings.\nThis replaces any earlier invite you may have received.`,
+      `<p>You've been added to the Phoenix Nest admin portal as <strong>${safeRole}</strong>.</p><p>Email: ${to}<br>Temporary password: <strong>${temporaryPassword}</strong></p><p>Log in and change your password from your account settings.</p><p>This replaces any earlier invite you may have received.</p>`
     );
   }
 }
