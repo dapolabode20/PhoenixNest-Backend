@@ -5,7 +5,7 @@ import { authenticate } from '../middlewares/authenticate';
 const router = Router();
 
 /**
- * GET /api/profile/me
+ * GET /api/profile/user
  * Returns the logged-in user's full profile (startup or investor).
  */
 router.get('/user', authenticate, getMyProfile);

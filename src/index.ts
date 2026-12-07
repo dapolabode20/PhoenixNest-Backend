@@ -1,8 +1,14 @@
 import config from './config/config';
-import './config/db';
+import db from './config/db';
 import http from 'http';
 import app from './app/app';
 import { initSocket } from './sockets/io';
+import { seedSuperAdmin } from './helpers/seedSuperAdmin';
+
+// Create the first Super Admin once the database is ready (see seedSuperAdmin).
+db.once('open', () => {
+  void seedSuperAdmin();
+});
 
 async function main() {
   // Handle uncaught exceptions
